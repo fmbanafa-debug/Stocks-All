@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Watchlist on Canvas</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f2f5;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .controls {
+            padding: 15px;
+            background-color: #ffffff;
+            width: 100%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            color: #1a237e;
+            margin: 0 0 10px 0;
+            font-size: 24px;
+        }
+        #searchInput {
+            width: 90%;
+            max-width: 800px;
+            padding: 12px 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        #canvasContainer {
+            width: 100%;
+            flex-grow: 1;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        canvas {
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="controls">
+    <h1>📈 Canvas Stock Watchlist</h1>
+    <input type="text" id="searchInput" placeholder="Search by stock symbol or name...">
+</div>
+
+<div id="canvasContainer">
+    <canvas id="stockCanvas"></canvas>
+</div>
+
+<script>
+    const stockData = [
+        {symbol: 'ABEO', name: 'Abeona Therapeutics Inc.', price: 5.38, change: -0.26, changePercent: '-4.61%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AABEO'},
+        {symbol: 'ABVX', name: 'ABVC BioPharma Inc.', price: 82.3, change: -1.01, changePercent: '-1.21%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AABVX'},
+        {symbol: 'ACAD', name: 'ACADIA Pharmaceuticals Inc.', price: 24.42, change: -0.335, changePercent: '-1.35%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AACAD'},
+        {symbol: 'ACB', name: 'Aurora Cannabis Inc.', price: 5.09, change: -0.09, changePercent: '-1.74%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AACB'},
+        {symbol: 'ACHR', name: 'Archer Aviation Inc.', price: 9.86, change: 0.61, changePercent: '6.59%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3AACHR'},
+        {symbol: 'ACLX', name: 'Arcellx Inc.', price: 77.86, change: -2.12, changePercent: '-2.65%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AACLX'},
+        {symbol: 'ADAP', name: 'Adaptimmune Therapeutics plc', price: 0.1444, change: -0.0156, changePercent: '-9.75%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AADAP'},
+        {symbol: 'ADV', name: 'Advantage Solutions Inc.', price: 1.77, change: -0.12, changePercent: '-6.35%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AADV'},
+        {symbol: 'AGAE', name: 'Allied Gaming & Entertainment Inc.', price: 1.05, change: 0.04, changePercent: '3.96%', link: 'https://www.tradingview.com/chart/?symbol=NYSEAMERICAN%3AAGAE'},
+        {symbol: 'AGEN', name: 'Agenus Inc.', price: 4.38, change: -0.17, changePercent: '-3.74%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AAGEN'},
+        {symbol: 'AGL', name: 'agilon health inc.', price: 1.16, change: -0.01, changePercent: '-0.85%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3AAGL'},
+        {symbol: 'AGNC', name: 'AGNC Investment Corp.', price: 9.97, change: -0.13, changePercent: '-1.29%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AAGNC'},
+        {symbol: 'AI', name: 'C3.ai Inc.', price: 17.9, change: -0.12, changePercent: '-0.67%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3AAI'},
+        {symbol: 'AIFF', name: 'Firefly Neuroscience Inc.', price: 2.89, change: -0.08, changePercent: '-2.69%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AAIFF'},
+        {symbol: 'AKO.B', name: 'Aristocratic Brands Corp. (Class B)', price: 24.77, change: -0.32, changePercent: '-1.28%', link: 'https://www.tradingview.com/chart/?symbol=NYSEAMERICAN%3AAKO.B'},
+        {symbol: 'ALAB', name: 'Astera Labs Inc.', price: 245.2, change: -6.68, changePercent: '-2.65%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AALAB'},
+        {symbol: 'AMC', name: 'AMC Entertainment Holdings Inc.', price: 3.01, change: 0.17, changePercent: '5.99%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3AAMC'},
+        {symbol: 'AMLX', name: 'Amylyx Pharmaceuticals Inc.', price: 13.31, change: 0.06, changePercent: '0.45%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AAMLX'},
+        {symbol: 'AMPL', name: 'Amplitude Inc.', price: 12.07, change: 0.11, changePercent: '0.92%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AAMPL'},
+        {symbol: 'AMRN', name: 'Amarin Corporation plc', price: 15.35, change: 0.43, changePercent: '2.88%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AAMRN'},
+        {symbol: 'AMRX', name: 'Amneal Pharmaceuticals Inc.', price: 9.81, change: 0.00, changePercent: '0.00%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3AAMRX'},
+        {symbol: 'ANTX', name: 'Agenus Inc.', price: 1.32, change: 0.03, changePercent: '2.33%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AANTX'},
+        {symbol: 'APPS', name: 'Digital Turbine Inc.', price: 5.52, change: 0.18, changePercent: '3.37%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AAPPS'},
+        {symbol: 'ARM', name: 'Arm Holdings plc', price: 142.91, change: -3.63, changePercent: '-2.48%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AARM'},
+        {symbol: 'ARQQ', name: 'Arqit Quantum Inc.', price: 41.73, change: 4.33, changePercent: '11.58%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AARQQ'},
+        {symbol: 'ARR', name: 'ARMOUR Residential REIT Inc.', price: 14.59, change: -0.16, changePercent: '-1.08%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3AARR'},
+        {symbol: 'ARTL', name: 'Artelo Biosciences Inc.', price: 5.62, change: 0.06, changePercent: '1.08%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AARTL'},
+        {symbol: 'ARVN', name: 'Arvinas Inc.', price: 7.52, change: -0.20, changePercent: '-2.59%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AARVN'},
+        {symbol: 'ASAN', name: 'Asana Inc.', price: 14.2, change: -0.17, changePercent: '-1.18%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3AASAN'},
+        {symbol: 'ASST', name: 'Asset Entities Inc.', price: 4.3, change: 0.48, changePercent: '12.57%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AASST'},
+        {symbol: 'ATAT', name: 'Atour Lifestyle Holdings Ltd.', price: 40.08, change: 0.61, changePercent: '1.55%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AATAT'},
+        {symbol: 'ATCH', name: 'Abtech Holdings Inc.', price: 0.917, change: -0.253, changePercent: '-21.62%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AATCH'},
+        {symbol: 'ATHE', name: 'Alterity Therapeutics Ltd.', price: 4.48, change: 0.10, changePercent: '2.28%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AATHE'},
+        {symbol: 'AUPH', name: 'Aurinia Pharmaceuticals Inc.', price: 13, change: 0.11, changePercent: '0.85%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AAUPH'},
+        {symbol: 'AUR', name: 'Authentic Holdings Inc.', price: 6.06, change: 0.10, changePercent: '1.68%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AAUR'},
+        {symbol: 'AVXL', name: 'Anavex Life Sciences Corp.', price: 8.46, change: -0.21, changePercent: '-2.42%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AAVXL'},
+        {symbol: 'BAND', name: 'Bandwidth Inc.', price: 17.54, change: -0.54, changePercent: '-2.99%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3ABAND'},
+        {symbol: 'BHC', name: 'Bausch Health Companies Inc.', price: 6.73, change: -0.16, changePercent: '-2.32%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3ABHC'},
+        {symbol: 'BMBL', name: 'Bumble Inc.', price: 7.05, change: -0.12, changePercent: '-1.67%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3ABMBL'},
+        {symbol: 'BUD', name: 'Anheuser-Busch InBev SA/NV', price: 59.36, change: 0.78, changePercent: '1.33%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3ABUD'},
+        {symbol: 'CELH', name: 'Celsius Holdings Inc.', price: 54.73, change: -0.46, changePercent: '-0.83%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3ACELH'},
+        {symbol: 'CGC', name: 'Canopy Growth Corporation', price: 1.37, change: -0.01, changePercent: '-0.72%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3ACGC'},
+        {symbol: 'CLSK', name: 'Cleanspark Inc.', price: 13.62, change: 0.16, changePercent: '1.19%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3ACLSK'},
+        {symbol: 'CRSP', name: 'CRISPR Therapeutics AG', price: 62.32, change: -0.62, changePercent: '-0.99%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3ACRSP'},
+        {symbol: 'DNA', name: 'Ginkgo Bioworks Holdings Inc.', price: 11.37, change: -0.05, changePercent: '-0.44%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3ADNA'},
+        {symbol: 'FVRR', name: 'Fiverr International Ltd.', price: 26.67, change: 1.46, changePercent: '5.79%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3AFVRR'},
+        {symbol: 'GME', name: 'GameStop Corp.', price: 26.08, change: 0.20, changePercent: '0.77%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3AGME'},
+        {symbol: 'HOOD', name: 'Robinhood Markets Inc.', price: 124.78, change: 3.87, changePercent: '3.20%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AHOOD'},
+        {symbol: 'IONQ', name: 'IonQ Inc.', price: 70.41, change: 3.60, changePercent: '5.39%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3AIONQ'},
+        {symbol: 'JOBY', name: 'Joby Aviation Inc.', price: 16.58, change: 1.95, changePercent: '13.33%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3AJOBY'},
+        {symbol: 'LAZR', name: 'Luminar Technologies Inc.', price: 2.28, change: -0.03, changePercent: '-1.30%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3ALAZR'},
+        {symbol: 'LCID', name: 'Lucid Group Inc.', price: 21.1, change: 0.60, changePercent: '2.93%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3ALCID'},
+        {symbol: 'LMND', name: 'Lemonade Inc.', price: 60.96, change: 3.66, changePercent: '6.39%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3ALMND'},
+        {symbol: 'MARA', name: 'Marathon Digital Holdings Inc.', price: 18.29, change: -0.21, changePercent: '-1.14%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AMARA'},
+        {symbol: 'NIO', name: 'NIO Inc.', price: 7.37, change: 0.00, changePercent: '0.00%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3ANIO'},
+        {symbol: 'PLTR', name: 'Palantir Technologies Inc.', price: 182.39, change: 5.42, changePercent: '3.06%', link: 'https://www.tradingview.com/chart/?symbol=NYSE%3APLTR'},
+        {symbol: 'PTON', name: 'Peloton Interactive Inc.', price: 8.27, change: 0.34, changePercent: '4.29%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3APTON'},
+        {symbol: 'RIVN', name: 'Rivian Automotive Inc.', price: 14.38, change: -0.30, changePercent: '-2.04%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3ARIVN'},
+        {symbol: 'RIOT', name: 'Riot Platforms Inc.', price: 17.46, change: -0.05, changePercent: '-0.29%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3ARIOT'},
+        {symbol: 'RKLB', name: 'Rocket Lab USA Inc.', price: 47.79, change: 0.61, changePercent: '1.29%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3ARKLB'},
+        {symbol: 'ROKU', name: 'Roku Inc.', price: 101.78, change: 2.62, changePercent: '2.64%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3AROKU'},
+        {symbol: 'SBUX', name: 'Starbucks Corp.', price: 84.56, change: -0.12, changePercent: '-0.14%', link: 'https://www.tradingview.com/chart/?symbol=NASDAQ%3ASBUX'}
+    ];
+
+    const canvas = document.getElementById('stockCanvas');
+    const ctx = canvas.getContext('2d');
+    const searchInput = document.getElementById('searchInput');
+
+    // --- State Variables ---
+    let filteredData = [...stockData];
+    let scrollTop = 0;
+    let currentSort = { column: 'symbol', direction: 'asc' };
+    let hoverRowIndex = -1;
+
+    // --- Styling and Layout Constants ---
+    const ROW_HEIGHT = 40;
+    const HEADER_HEIGHT = 45;
+    const PADDING = 15;
+    const FONT_SIZE_BODY = 14;
+    const FONT_SIZE_HEADER = 15;
+    const SCROLLBAR_WIDTH = 15;
+    const COLORS = {
+        HEADER_BG: '#3f51b5',
+        HEADER_TEXT: '#ffffff',
+        ROW_EVEN_BG: '#f8f9fa',
+        ROW_HOVER_BG: '#e9ecef',
+        TEXT: '#333333',
+        LINK: '#1a237e',
+        POSITIVE: '#2e7d32',
+        NEGATIVE: '#c62828',
+        NEUTRAL: '#555555',
+        BORDER: '#e0e0e0',
+        SCROLLBAR_BG: '#e0e0e0',
+        SCROLLBAR_HANDLE: '#9e9e9e'
+    };
+    
+    const columns = [
+        { key: 'symbol', label: 'Symbol', width: 0.15 },
+        { key: 'name', label: 'Name', width: 0.40 },
+        { key: 'price', label: 'Price', width: 0.15, align: 'right' },
+        { key: 'change', label: 'Change', width: 0.15, align: 'right' },
+        { key: 'changePercent', label: '% Change', width: 0.15, align: 'right' }
+    ];
+
+    // --- Core Drawing Function ---
+    function draw() {
+        // Clear canvas
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // --- Draw Header ---
+        ctx.fillStyle = COLORS.HEADER_BG;
+        ctx.fillRect(0, 0, canvas.width, HEADER_HEIGHT);
+        
+        ctx.font = `bold ${FONT_SIZE_HEADER}px Arial`;
+        ctx.fillStyle = COLORS.HEADER_TEXT;
+        ctx.textBaseline = 'middle';
+
+        let currentX = 0;
+        columns.forEach(col => {
+            const colWidth = col.width * (canvas.width - SCROLLBAR_WIDTH);
+            const textX = currentX + PADDING;
+            ctx.fillText(col.label, textX, HEADER_HEIGHT / 2);
+            
+            // Draw sort indicator
+            if (col.key === currentSort.column) {
+                const arrow = currentSort.direction === 'asc' ? '▲' : '▼';
+                ctx.fillText(arrow, textX + ctx.measureText(col.label).width + 8, HEADER_HEIGHT / 2);
+            }
+
+            currentX += colWidth;
+        });
+
+        // --- Draw Rows ---
+        const startIndex = Math.floor(scrollTop / ROW_HEIGHT);
+        const endIndex = Math.min(startIndex + Math.ceil(canvas.height / ROW_HEIGHT), filteredData.length);
+        
+        ctx.font = `${FONT_SIZE_BODY}px Arial`;
+        
+        for (let i = startIndex; i < endIndex; i++) {
+            const stock = filteredData[i];
+            const y = HEADER_HEIGHT + (i * ROW_HEIGHT) - scrollTop;
+            
+            // Draw row background (for even and hover states)
+            if (i === hoverRowIndex) {
+                 ctx.fillStyle = COLORS.ROW_HOVER_BG;
+                 ctx.fillRect(0, y, canvas.width - SCROLLBAR_WIDTH, ROW_HEIGHT);
+            } else if (i % 2 === 0) {
+                ctx.fillStyle = COLORS.ROW_EVEN_BG;
+                ctx.fillRect(0, y, canvas.width - SCROLLBAR_WIDTH, ROW_HEIGHT);
+            }
+
+            // Draw row border
+            ctx.fillStyle = COLORS.BORDER;
+            ctx.fillRect(0, y + ROW_HEIGHT, canvas.width - SCROLLBAR_WIDTH, 1);
+
+            let xPos = 0;
+            columns.forEach(col => {
+                const colWidth = col.width * (canvas.width - SCROLLBAR_WIDTH);
+                let text = stock[col.key];
+                
+                // Formatting
+                if (text === null) text = 'N/A';
+                if (col.key === 'price' && typeof text === 'number') text = `$${text.toFixed(2)}`;
+                if (col.key === 'change' && typeof text === 'number') text = text.toFixed(2);
+                
+                // Set text color
+                ctx.fillStyle = COLORS.TEXT;
+                if (col.key === 'symbol' && stock.link) ctx.fillStyle = COLORS.LINK;
+                if (['change', 'changePercent'].includes(col.key)) {
+                    if (stock.change > 0) ctx.fillStyle = COLORS.POSITIVE;
+                    else if (stock.change < 0) ctx.fillStyle = COLORS.NEGATIVE;
+                    else ctx.fillStyle = COLORS.NEUTRAL;
+                }
+                
+                // Alignment
+                let textX = xPos + PADDING;
+                if(col.align === 'right') {
+                    textX = xPos + colWidth - PADDING - ctx.measureText(text).width;
+                }
+                
+                ctx.fillText(text, textX, y + ROW_HEIGHT / 2);
+                xPos += colWidth;
+            });
+        }
+        
+        // --- Draw Scrollbar ---
+        drawScrollbar();
+    }
+
+    function drawScrollbar() {
+        const contentHeight = filteredData.length * ROW_HEIGHT;
+        const viewableHeight = canvas.height - HEADER_HEIGHT;
+        
+        if (contentHeight <= viewableHeight) return; // No scrollbar needed
+        
+        const scrollbarTrackHeight = canvas.height - HEADER_HEIGHT;
+        const scrollbarHandleHeight = Math.max(20, (viewableHeight / contentHeight) * scrollbarTrackHeight);
+        
+        const maxScroll = contentHeight - viewableHeight;
+        const scrollPercentage = scrollTop / maxScroll;
+        const scrollbarHandleY = HEADER_HEIGHT + scrollPercentage * (scrollbarTrackHeight - scrollbarHandleHeight);
+
+        // Track
+        ctx.fillStyle = COLORS.SCROLLBAR_BG;
+        ctx.fillRect(canvas.width - SCROLLBAR_WIDTH, HEADER_HEIGHT, SCROLLBAR_WIDTH, scrollbarTrackHeight);
+        
+        // Handle
+        ctx.fillStyle = COLORS.SCROLLBAR_HANDLE;
+        ctx.fillRect(canvas.width - SCROLLBAR_WIDTH, scrollbarHandleY, SCROLLBAR_WIDTH, scrollbarHandleHeight);
+    }
+    
+    // --- Interaction and Event Handlers ---
+    
+    function handleSearch() {
+        const filter = searchInput.value.toUpperCase();
+        filteredData = stockData.filter(stock => {
+            return stock.symbol.toUpperCase().includes(filter) || stock.name.toUpperCase().includes(filter);
+        });
+        scrollTop = 0; // Reset scroll on new search
+        sortData(); // Re-apply current sort
+    }
+
+    function sortData() {
+        filteredData.sort((a, b) => {
+            const col = currentSort.column;
+            let valA = a[col];
+            let valB = b[col];
+
+            const numericColumns = ['price', 'change', 'changePercent'];
+            if (numericColumns.includes(col)) {
+                valA = (valA === null) ? -Infinity : parseFloat(String(valA).replace('%',''));
+                valB = (valB === null) ? -Infinity : parseFloat(String(valB).replace('%',''));
+            } else {
+                valA = String(valA).toLowerCase();
+                valB = String(valB).toLowerCase();
+            }
+
+            if (valA < valB) return currentSort.direction === 'asc' ? -1 : 1;
+            if (valA > valB) return currentSort.direction === 'asc' ? 1 : -1;
+            return 0;
+        });
+        draw();
+    }
+    
+    function handleClick(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        // Header click (for sorting)
+        if (y <= HEADER_HEIGHT) {
+            let currentX = 0;
+            for (const col of columns) {
+                const colWidth = col.width * (canvas.width - SCROLLBAR_WIDTH);
+                if (x >= currentX && x < currentX + colWidth) {
+                    if (currentSort.column === col.key) {
+                        currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        currentSort.column = col.key;
+                        currentSort.direction = 'asc';
+                    }
+                    sortData();
+                    break;
+                }
+                currentX += colWidth;
+            }
+            return;
+        }
+        
+        // Row click (for links)
+        const rowIndex = Math.floor((y - HEADER_HEIGHT + scrollTop) / ROW_HEIGHT);
+        if (rowIndex >= 0 && rowIndex < filteredData.length) {
+            const stock = filteredData[rowIndex];
+            const symbolColWidth = columns[0].width * (canvas.width - SCROLLBAR_WIDTH);
+            // Check if click was on the symbol column
+            if (x < symbolColWidth && stock.link) {
+                window.open(stock.link, '_blank');
+            }
+        }
+    }
+
+    function handleMouseMove(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        let cursor = 'default';
+        hoverRowIndex = -1; // Reset hover index
+
+        // Check for hover over header
+        if (y <= HEADER_HEIGHT) {
+            cursor = 'pointer';
+        } 
+        // Check for hover over rows
+        else if (x < canvas.width - SCROLLBAR_WIDTH) {
+            const rowIndex = Math.floor((y - HEADER_HEIGHT + scrollTop) / ROW_HEIGHT);
+            if (rowIndex >= 0 && rowIndex < filteredData.length) {
+                hoverRowIndex = rowIndex;
+                const symbolColWidth = columns[0].width * (canvas.width - SCROLLBAR_WIDTH);
+                // Check if hovering over a symbol link
+                if (x < symbolColWidth && filteredData[rowIndex].link) {
+                    cursor = 'pointer';
+                }
+            }
+        }
+        canvas.style.cursor = cursor;
+        draw();
+    }
+    
+    function handleMouseWheel(e) {
+        e.preventDefault();
+        scrollTop += e.deltaY;
+
+        // Clamp scroll position
+        const maxScroll = Math.max(0, (filteredData.length * ROW_HEIGHT) - (canvas.height - HEADER_HEIGHT));
+        scrollTop = Math.max(0, Math.min(scrollTop, maxScroll));
+        
+        draw();
+    }
+
+    // --- Setup and Initialization ---
+    function resizeCanvas() {
+        const container = document.getElementById('canvasContainer');
+        canvas.width = container.clientWidth;
+        canvas.height = container.clientHeight;
+        draw();
+    }
+    
+    // Initial setup
+    window.addEventListener('resize', resizeCanvas);
+    searchInput.addEventListener('keyup', handleSearch);
+    canvas.addEventListener('click', handleClick);
+    canvas.addEventListener('wheel', handleMouseWheel);
+    canvas.addEventListener('mousemove', handleMouseMove);
+    canvas.addEventListener('mouseleave', () => {
+        hoverRowIndex = -1;
+        draw();
+    });
+
+    // First draw
+    resizeCanvas();
+    sortData();
+</script>
+
+</body>
+</html>
